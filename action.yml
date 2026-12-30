@@ -35,6 +35,10 @@ inputs:
     description: Treat LicenseCheck's NO_PACKAGES result as success
     required: false
     default: "false"
+  github-token:
+    description: Token that can read the private repositories the project depends on (optional). Used instead of app-id and app-private-key when set.
+    required: false
+    default: ""
   app-id:
     description: GitHub App ID for accessing private repos (optional)
     required: false
@@ -53,7 +57,7 @@ runs:
   steps:
     - name: Create GitHub App Token able to read private repos
       id: app
-      if: inputs.app-id != '' && inputs.app-private-key != ''
+      if: inputs.github-token == '' && inputs.app-id != '' && inputs.app-private-key != ''
       uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
       with:
         app-id: ${{ inputs.app-id }}
@@ -61,13 +65,14 @@ runs:
         owner: ${{ inputs.repository-owner || github.repository_owner }} # zizmor: ignore[github-app] dependencies may span organization repositories
         permission-contents: read
 
-    - name: Configure git to use app token for private repos
-      if: steps.app.outcome == 'success'
+    - name: Configure git to use the token for private repos
+      if: inputs.github-token != '' || steps.app.outcome == 'success'
       shell: bash
       env:
-        APP_TOKEN: ${{ steps.app.outputs.token }}
+        PRIVATE_REPO_TOKEN: ${{ inputs.github-token || steps.app.outputs.token }}
       run: |
-        git config --global url."https://x-access-token:${APP_TOKEN}@github.com/".insteadOf "https://github.com/"
+        echo "::add-mask::${PRIVATE_REPO_TOKEN}"
+        git config --global url."https://x-access-token:${PRIVATE_REPO_TOKEN}@github.com/".insteadOf "https://github.com/"
 
     - name: Set up uv
       uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0

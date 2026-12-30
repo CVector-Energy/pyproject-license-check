@@ -21,6 +21,7 @@ It works in repositories that have no top-level `pyproject.toml` — for example
 | `license-overrides` | Multiline TOML entries and comments assigning reviewed licenses to exact package versions | No | `""` |
 | `requirements-paths` | Paths to search for requirements files | No | `.` |
 | `allow-no-packages` | Treat LicenseCheck's `NO_PACKAGES` result as success | No | `false` |
+| `github-token` | Token that can read the private repositories the project depends on. Used instead of `app-id` and `app-private-key` when set | No | `""` |
 | `app-id` | GitHub App ID for accessing private repos | No | `""` |
 | `app-private-key` | GitHub App private key for accessing private repos | No | `""` |
 | `repository-owner` | Repository owner for GitHub App token | No | Current repo owner |
@@ -127,7 +128,22 @@ steps:
 
 ### With private dependencies
 
-If your project depends on private packages, you can create a GitHub App and pass its credentials to the action:
+If your project depends on private packages, pass a token that can read their repositories:
+
+```yaml
+steps:
+  - name: Checkout
+    uses: actions/checkout@v6
+
+  - name: Check licenses
+    uses: CVector-Energy/license-check-python@main
+    with:
+      github-token: ${{ steps.token.outputs.token }}
+```
+
+The token needs read access to the contents of those repositories. The workflow's own `GITHUB_TOKEN` reads only the repository it runs in. Prefer a short-lived token from an earlier step, so that the workflow does not need a long-lived key.
+
+Or create a GitHub App and pass its credentials to the action, which then creates the token itself:
 
 ```yaml
 steps:
@@ -143,7 +159,7 @@ steps:
 
 Your GitHub App should have the repository permission to read contents.
 
-The action will automatically configure git authentication for private repos if the credentials are provided.
+The action will automatically configure git authentication for private repos if a token or the App credentials are provided.
 
 ## Setting up a GitHub App for Private Repos
 
